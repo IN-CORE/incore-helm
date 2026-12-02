@@ -35,17 +35,17 @@ spec:
             - name: HAZARD_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: HAZARD_MONGODB_URI
             - name: SPACE_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: SPACE_MONGODB_URI
             - name: COMMON_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: COMMON_MONGODB_URI
             - name: DATA_REPO_DATA_DIR
               value: /home/incore/data

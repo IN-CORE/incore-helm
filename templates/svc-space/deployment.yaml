@@ -60,22 +60,22 @@ spec:
             - name: DATA_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: DATA_MONGODB_URI
             - name: DFR3_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: DFR3_MONGODB_URI
             - name: HAZARD_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: HAZARD_MONGODB_URI
             - name: SPACE_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: SPACE_MONGODB_URI
             - name: PROJECT_SERVICE_URL
               valueFrom:
@@ -85,17 +85,17 @@ spec:
             - name: SEMANTICS_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: SEMANTICS_MONGODB_URI
             - name: MAESTRO_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: MAESTRO_MONGODB_URI
             - name: COMMON_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: COMMON_MONGODB_URI
             - name: SERVICES_ALLOW_ORIGIN
               value: {{ join "," .Values.cors.origin | quote }}

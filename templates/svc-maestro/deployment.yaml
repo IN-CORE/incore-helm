@@ -43,7 +43,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ $fullname }}-services
+                  name: {{ include "incore.credentialsSecretName" $ }}
                   key: MAESTRO_{{ $key }}_DB_PW
             - name: POSTGRES_DB
               value: {{ .env.db_name | quote }}

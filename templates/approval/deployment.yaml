@@ -34,7 +34,7 @@ spec:
             - name: KEYCLOAK_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: KEYCLOAK_PASSWORD
             - name: KEYCLOAK_URL
               value: {{ .Values.approval.KEYCLOAK_URL | default .Values.keycloak.auth.url | default (printf
