@@ -30,17 +30,17 @@ spec:
             - name: DFR3_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: DFR3_MONGODB_URI
             - name: SPACE_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: SPACE_MONGODB_URI
             - name: COMMON_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: COMMON_MONGODB_URI
             - name: SERVICES_ALLOW_ORIGIN
               value: {{ join "," .Values.cors.origin | quote }}

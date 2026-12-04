@@ -83,3 +83,17 @@ Create the mongodb uri to use
 {{- define "incore.mongodb.uri" -}}
 {{- printf "mongodb://root:%s@%s-mongodb:27017/%s?maxpoolsize=100&authSource=admin" .Values.mongodb.auth.rootPassword (include "incore.fullname" .) "@DB@" }}
 {{- end }}
+
+{{/*
+Name of the secret holding the sensitive service credentials (passwords,
+tokens, mongodb uris). Defaults to the chart generated <fullname>-services
+secret, set secrets.existingSecret to use one managed outside the chart
+(for example a SealedSecret).
+*/}}
+{{- define "incore.credentialsSecretName" -}}
+{{- if .Values.secrets.existingSecret -}}
+{{- .Values.secrets.existingSecret -}}
+{{- else -}}
+{{- include "incore.fullname" . }}-services
+{{- end -}}
+{{- end }}
