@@ -42,14 +42,14 @@ spec:
                 - name: TOKEN_PASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: {{ include "incore.fullname" . }}-services
+                      name: {{ include "incore.credentialsSecretName" . }}
                       key: MAESTRO_USER_PASSWORD
                 - name: ADMIN_USERNAME
                   value: {{ .Values.keycloak.auth.adminUser | quote }}
                 - name: ADMIN_PASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: {{ include "incore.fullname" . }}-services
+                      name: {{ include "incore.credentialsSecretName" . }}
                       key: KEYCLOAK_PASSWORD
                 - name: SLC_GROUP_ID
                   value: {{ .Values.maestro_usersync.env.SLC_GROUP_ID | quote }}

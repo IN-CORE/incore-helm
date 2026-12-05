@@ -18,6 +18,26 @@ imagePullSecrets:
 nameOverride: ""
 fullnameOverride: ""
 
+# The passwords in this file are placeholders for local/dev installs only.
+# For a real deployment keep credentials out of values files: create the
+# secrets outside the chart (e.g. as SealedSecrets) and point to them with
+# secrets.existingSecret here and the existingSecret options of the
+# dependencies (mongodb.auth, postgresql.auth, keycloak.auth,
+# keycloak.externalDatabase, datawolf.postgresql).
+secrets:
+  # Name of an existing secret with the service credentials. When set, the
+  # chart no longer puts these keys in <fullname>-services and the plaintext
+  # values (keycloak.auth.adminPassword, svc_maestro.password,
+  # svc_maestro.testbeds.*.env.password, mongodb.auth.rootPassword,
+  # geoserver.password, auth.influxdb.token) are not used by the services.
+  # Required keys:
+  #   KEYCLOAK_PASSWORD, MAESTRO_USER_PASSWORD, GEOSERVER_PW, INFLUXDB_V2_TOKEN,
+  #   MONGODB_URI, DATA_MONGODB_URI, DFR3_MONGODB_URI, HAZARD_MONGODB_URI,
+  #   SPACE_MONGODB_URI, PROJECT_MONGODB_URI, SEMANTICS_MONGODB_URI,
+  #   MAESTRO_MONGODB_URI, COMMON_MONGODB_URI,
+  #   MAESTRO_<testbed>_DB_PW (one per svc_maestro.testbeds entry)
+  existingSecret: ""
+
 serviceAccount:
   # Specifies whether a service account should be created
   create: true
@@ -542,7 +562,6 @@ maestro_usersync:
     SERVER_BASE_URL: "url"
     TOKEN_URL: "url"
     ADMIN_USERNAME: "username"
-    ADMIN_PASSWORD: "password"
     SLC_GROUP_ID: "slc_id"
     JOPLIN_GROUP_ID: "joplin_id"
     GALVESTON_GROUP_ID: "galveston_id"

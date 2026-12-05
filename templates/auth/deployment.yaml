@@ -53,12 +53,12 @@ spec:
             - name: INFLUXDB_V2_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: INFLUXDB_V2_TOKEN
             - name: MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: MONGODB_URI
           volumeMounts:
             - name: {{ include "incore.name" . }}-auth

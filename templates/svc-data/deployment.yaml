@@ -30,17 +30,17 @@ spec:
             - name: DATA_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: DATA_MONGODB_URI
             - name: SPACE_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: SPACE_MONGODB_URI
             - name: COMMON_MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: COMMON_MONGODB_URI
             - name: DATA_REPO_DATA_DIR
               value: /home/incore/data
@@ -56,7 +56,7 @@ spec:
             - name: GEOSERVER_PW
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "incore.fullname" . }}-services
+                  name: {{ include "incore.credentialsSecretName" . }}
                   key: GEOSERVER_PW
             - name: GEOSERVER_ENABLE
               value: {{ .Values.svc_data.geoserver.enabled | quote }}
@@ -84,6 +84,8 @@ spec:
                 secretKeyRef:
                   {{- if .Values.postgresql.existingSecret }}
                   name: {{ .Values.postgresql.existingSecret }}
+                  {{- else if .Values.postgresql.auth.existingSecret }}
+                  name: {{ .Values.postgresql.auth.existingSecret }}
                   {{- else }}
                   name: {{ include "incore.fullname" . }}-postgresql
                   {{- end }}
