@@ -662,26 +662,41 @@ keycloak:
     password: keycloak
     database: keycloak
     port: 5432
+  # Signup-approval plugin (https://github.com/IN-CORE/keycloak-approval-plugin).
+  # The plugin JAR also carries incore-theme (login + email), which replaces the
+  # old incorencsa/keycloak-theme image. An init container copies the JAR into
+  # providers/; the settings below reach Keycloak through the ConfigMap
+  # <release>-keycloak-approval (extraEnvVarsCM), so they survive an override of
+  # keycloak.extraEnvVars. The JAR must be built for the Keycloak version above.
+  approvalPlugin:
+    image: incore/keycloak-approval-plugin:1.0.0
+    pullPolicy: IfNotPresent
+    # group approved users join
+    approvedGroup: incore_user
+    # login link in the welcome email; empty = https://<keycloak.ingress.hostname>/login
+    loginUrl: ""
+    # any other plugin setting, as KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_* variables
+    extraEnv: {}
+  extraEnvVarsCM: '{{ .Release.Name }}-keycloak-approval'
   initContainers: |
-    - name: theme-provider
-      image: incorencsa/keycloak-theme:1.2.0
-      command: 
+    - name: approval-plugin
+      image: {{ .Values.approvalPlugin.image }}
+      imagePullPolicy: {{ .Values.approvalPlugin.pullPolicy }}
+      command:
         - sh
       args:
         - -c
-        - |
-          echo "Copying theme..."
-          cp -R /app/keycloak_theme/* /theme
+        - cp /app/keycloak-approval-plugin.jar /plugin/
       volumeMounts:
-        - name: incore-theme
-          mountPath: /theme
+        - name: approval-plugin
+          mountPath: /plugin
   extraVolumes: |
-    - name: incore-theme
+    - name: approval-plugin
       emptyDir: {}
   extraVolumeMounts: |
-    - name: incore-theme
-      mountPath: /opt/bitnami/keycloak/themes/incore-theme
-    
+    - name: approval-plugin
+      mountPath: /opt/bitnami/keycloak/providers/keycloak-approval-plugin.jar
+      subPath: keycloak-approval-plugin.jar
 
 # ----------------------------------------------------------------------
 # APPROVAL APP CONFIGURATION

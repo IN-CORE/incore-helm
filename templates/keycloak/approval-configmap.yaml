@@ -1,0 +1,21 @@
+{{- /*
+Settings for the Keycloak signup-approval plugin, passed to the Keycloak
+statefulset with keycloak.extraEnvVarsCM (see values.yaml, keycloak.approvalPlugin).
+*/ -}}
+{{- with .Values.keycloak.approvalPlugin }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $.Release.Name }}-keycloak-approval
+  labels:
+    app.kubernetes.io/name: keycloak-approval
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+data:
+  {{- if .approvedGroup }}
+  KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_APPROVED_GROUP: {{ .approvedGroup | quote }}
+  {{- end }}
+  KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_LOGIN_URL: {{ .loginUrl | default (printf "https://%s/login" $.Values.keycloak.ingress.hostname) | quote }}
+  {{- range $name, $value := .extraEnv }}
+  {{ $name }}: {{ $value | toString | quote }}
+  {{- end }}
+{{- end }}

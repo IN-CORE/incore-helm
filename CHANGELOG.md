@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.40.0 - unreleased
+- Keycloak signup-approval plugin (incore/keycloak-approval-plugin) mounted into Keycloak's providers; it also carries incore-theme, replacing the incorencsa/keycloak-theme init container
+- Plugin settings (approved group, welcome-email login link) passed through the incore-keycloak-approval ConfigMap, so overriding keycloak.extraEnvVars keeps them
+
 ## 1.39.0 - 2026-12-04
 - Service credentials can come from an existing secret (e.g. SealedSecrets) instead of plain-text values
 
