@@ -92,6 +92,25 @@ keycloak:
 
 > **Tip**: You can use the default [values.yaml](values.yaml) to find the names of all options
 
+## Keycloak signup approval
+
+Keycloak runs the [signup-approval plugin](https://github.com/IN-CORE/keycloak-approval-plugin):
+new signups are held until a member of the `user-approvers` group approves them. The plugin
+JAR also carries `incore-theme` (login and email theme). An init container copies the JAR from
+`keycloak.approvalPlugin.image` into Keycloak's `providers/` folder.
+
+| Value | Default | |
+|---|---|---|
+| `keycloak.approvalPlugin.image` | `incore/keycloak-approval-plugin:1.0.0` | must be built for the Keycloak version in `keycloak.image.tag` |
+| `keycloak.approvalPlugin.approvedGroup` | `incore_user` | group approved users join |
+| `keycloak.approvalPlugin.loginUrl` | `https://<keycloak.ingress.hostname>/login` | login link in the welcome email |
+| `keycloak.approvalPlugin.extraEnv` | `{}` | other plugin settings (`KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_*`) |
+
+These reach Keycloak through the ConfigMap `<release>-keycloak-approval` (`keycloak.extraEnvVarsCM`),
+so you can still set your own `keycloak.extraEnvVars`. Set `keycloak.ingress.hostname` (or
+`loginUrl`) to your public host name. Loading the plugin changes nothing for users until the realm
+is configured; see the plugin's [DEPLOY.md](https://github.com/IN-CORE/keycloak-approval-plugin/blob/main/DEPLOY.md).
+
 ## Persistence
 
 IN-CORE will use a persistent storage to store all data that is uploaded as well as is generated.
