@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## 1.40.0 - unreleased
+## 1.40.0 - 2026-12-16
+- IN-CORE release 6.4.0
+- pyIncore documentation v1.23.0
 - Keycloak signup-approval plugin (ghcr.io/in-core/keycloak-approval-plugin, private; pull secret via keycloak.image.pullSecrets), on by default. Its JAR also carries incore-theme and replaces the incorencsa/keycloak-theme init container. keycloak.approvalPlugin.enabled: false runs plain Keycloak (no plugin, no incore-theme)
 - Plugin settings (approved group, welcome-email login link) passed through the incore-keycloak-approval ConfigMap, so overriding keycloak.extraEnvVars keeps them
 
