@@ -101,7 +101,8 @@ JAR also carries `incore-theme` (login and email theme). An init container copie
 
 | Value | Default | |
 |---|---|---|
-| `keycloak.approvalPlugin.image` | `incore/keycloak-approval-plugin:1.0.0` | must be built for the Keycloak version in `keycloak.image.tag` |
+| `keycloak.approvalPlugin.image` | `ghcr.io/in-core/keycloak-approval-plugin:1.0.0` | private; must be built for the Keycloak version in `keycloak.image.tag` |
+| `keycloak.image.pullSecrets` | `[]` | add a `docker-registry` secret for `ghcr.io` (GitHub token with `read:packages`) to pull the plugin image |
 | `keycloak.approvalPlugin.approvedGroup` | `incore_user` | group approved users join |
 | `keycloak.approvalPlugin.loginUrl` | `https://<keycloak.ingress.hostname>/login` | login link in the welcome email |
 | `keycloak.approvalPlugin.extraEnv` | `{}` | other plugin settings (`KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_*`) |

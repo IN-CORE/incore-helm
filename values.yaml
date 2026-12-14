@@ -637,6 +637,8 @@ keycloak:
     registry: docker.io
     repository: bitnamilegacy/keycloak
     tag: "24.0.4"
+    # e.g. [ghcr-incore], to pull keycloak.approvalPlugin.image from ghcr.io
+    pullSecrets: []
   auth:
     adminUser: keycloak
     adminPassword: keycloakAdminPassword
@@ -668,8 +670,11 @@ keycloak:
   # providers/; the settings below reach Keycloak through the ConfigMap
   # <release>-keycloak-approval (extraEnvVarsCM), so they survive an override of
   # keycloak.extraEnvVars. The JAR must be built for the Keycloak version above.
+  # The image is private on ghcr.io: give the pod a pull secret for ghcr.io (a
+  # GitHub token with read:packages) in keycloak.image.pullSecrets below; it
+  # applies to the whole pod, including this init container.
   approvalPlugin:
-    image: incore/keycloak-approval-plugin:1.0.0
+    image: ghcr.io/in-core/keycloak-approval-plugin:1.0.0
     pullPolicy: IfNotPresent
     # group approved users join
     approvedGroup: incore_user
