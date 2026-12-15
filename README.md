@@ -94,23 +94,32 @@ keycloak:
 
 ## Keycloak signup approval
 
-Keycloak runs the [signup-approval plugin](https://github.com/IN-CORE/keycloak-approval-plugin):
-new signups are held until a member of the `user-approvers` group approves them. The plugin
-JAR also carries `incore-theme` (login and email theme). An init container copies the JAR from
-`keycloak.approvalPlugin.image` into Keycloak's `providers/` folder.
+Keycloak runs the [signup-approval plugin](https://github.com/IN-CORE/keycloak-approval-plugin)
+by default: new signups are held until a member of the `user-approvers` group approves them. An
+init container copies the plugin JAR from `keycloak.approvalPlugin.image` into Keycloak's
+`providers/` folder. The JAR also carries `incore-theme` (login and email theme), which replaces
+the `incorencsa/keycloak-theme` image of earlier chart versions.
+
+The image is private, so it needs a pull secret (below). `keycloak.approvalPlugin.enabled: false`
+runs plain Keycloak instead: no init container, no plugin, no `incore-theme` (Keycloak's built-in
+themes) and no pull secret needed.
 
 | Value | Default | |
 |---|---|---|
+| `keycloak.approvalPlugin.enabled` | `true` | `false` = plain Keycloak |
 | `keycloak.approvalPlugin.image` | `ghcr.io/in-core/keycloak-approval-plugin:1.0.0` | private; must be built for the Keycloak version in `keycloak.image.tag` |
-| `keycloak.image.pullSecrets` | `[]` | add a `docker-registry` secret for `ghcr.io` (GitHub token with `read:packages`) to pull the plugin image |
+| `keycloak.image.pullSecrets` | `[]` | add a `docker-registry` secret for `ghcr.io` (GitHub token with `read:packages`) to pull the plugin image; not needed when the plugin is off |
 | `keycloak.approvalPlugin.approvedGroup` | `incore_user` | group approved users join |
 | `keycloak.approvalPlugin.loginUrl` | `https://<keycloak.ingress.hostname>/login` | login link in the welcome email |
 | `keycloak.approvalPlugin.extraEnv` | `{}` | other plugin settings (`KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_*`) |
 
-These reach Keycloak through the ConfigMap `<release>-keycloak-approval` (`keycloak.extraEnvVarsCM`),
-so you can still set your own `keycloak.extraEnvVars`. Set `keycloak.ingress.hostname` (or
-`loginUrl`) to your public host name. Loading the plugin changes nothing for users until the realm
-is configured; see the plugin's [DEPLOY.md](https://github.com/IN-CORE/keycloak-approval-plugin/blob/main/DEPLOY.md).
+The plugin settings reach Keycloak through the ConfigMap `<release>-keycloak-approval`
+(`keycloak.extraEnvVarsCM`; empty when the plugin is off), so you can still set your own
+`keycloak.extraEnvVars`. Set `keycloak.ingress.hostname` (or `loginUrl`) to your public host name.
+Loading the plugin changes nothing for users until the realm is configured; see the plugin's
+[DEPLOY.md](https://github.com/IN-CORE/keycloak-approval-plugin/blob/main/DEPLOY.md). Before
+turning it off on a realm that uses it, unbind the approval flow and set the realm's login and
+email themes back to a built-in theme (DEPLOY.md, "Rolling back").
 
 ## Persistence
 
