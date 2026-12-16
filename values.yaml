@@ -211,7 +211,7 @@ doc_pyincore:
   replicas: 1
   image:
     repository: doc/pyincore
-    tag: 1.22.0
+    tag: 1.23.0
   service:
     type: ClusterIP
     port: 80
@@ -637,6 +637,9 @@ keycloak:
     registry: docker.io
     repository: bitnamilegacy/keycloak
     tag: "24.0.4"
+    # e.g. [ghcr-incore], to pull keycloak.approvalPlugin.image from ghcr.io
+    # (not needed with keycloak.approvalPlugin.enabled: false)
+    pullSecrets: []
   auth:
     adminUser: keycloak
     adminPassword: keycloakAdminPassword
@@ -662,26 +665,55 @@ keycloak:
     password: keycloak
     database: keycloak
     port: 5432
+  # Signup-approval plugin (https://github.com/IN-CORE/keycloak-approval-plugin).
+  # On by default: new signups wait until a member of the user-approvers group
+  # approves them (after the realm is configured, see the plugin's DEPLOY.md).
+  # An init container copies the plugin JAR, which also carries incore-theme
+  # (login + email), into providers/. Its settings reach Keycloak through the
+  # ConfigMap <release>-keycloak-approval (extraEnvVarsCM), so they survive an
+  # override of keycloak.extraEnvVars. The JAR must be built for the Keycloak
+  # version above. The image is private on ghcr.io: give the pod a pull secret
+  # for ghcr.io (a GitHub token with read:packages) in keycloak.image.pullSecrets
+  # above; it applies to the whole pod, including this init container.
+  # enabled: false runs plain Keycloak: no init container, no plugin and no
+  # incore-theme (Keycloak's built-in themes).
+  approvalPlugin:
+    enabled: true
+    image: ghcr.io/in-core/keycloak-approval-plugin:1.0.0
+    pullPolicy: IfNotPresent
+    # group approved users join
+    approvedGroup: incore_user
+    # login link in the welcome email; empty = https://<keycloak.ingress.hostname>/login
+    loginUrl: ""
+    # any other plugin setting, as KC_SPI_AUTHENTICATOR_SIGNUP_HOLD_FOR_APPROVAL_* variables
+    extraEnv: {}
+  # the ConfigMap always exists (empty when the plugin is off), so this can stay set
+  extraEnvVarsCM: '{{ .Release.Name }}-keycloak-approval'
   initContainers: |
-    - name: theme-provider
-      image: incorencsa/keycloak-theme:1.2.0
-      command: 
+    {{- if .Values.approvalPlugin.enabled }}
+    - name: approval-plugin
+      image: {{ .Values.approvalPlugin.image }}
+      imagePullPolicy: {{ .Values.approvalPlugin.pullPolicy }}
+      command:
         - sh
       args:
         - -c
-        - |
-          echo "Copying theme..."
-          cp -R /app/keycloak_theme/* /theme
+        - cp /app/keycloak-approval-plugin.jar /plugin/
       volumeMounts:
-        - name: incore-theme
-          mountPath: /theme
+        - name: approval-plugin
+          mountPath: /plugin
+    {{- end }}
   extraVolumes: |
-    - name: incore-theme
+    {{- if .Values.approvalPlugin.enabled }}
+    - name: approval-plugin
       emptyDir: {}
+    {{- end }}
   extraVolumeMounts: |
-    - name: incore-theme
-      mountPath: /opt/bitnami/keycloak/themes/incore-theme
-    
+    {{- if .Values.approvalPlugin.enabled }}
+    - name: approval-plugin
+      mountPath: /opt/bitnami/keycloak/providers/keycloak-approval-plugin.jar
+      subPath: keycloak-approval-plugin.jar
+    {{- end }}
 
 # ----------------------------------------------------------------------
 # APPROVAL APP CONFIGURATION
