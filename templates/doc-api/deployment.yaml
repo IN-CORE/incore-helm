@@ -18,18 +18,24 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-doc-api
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.nginxPodSecurityContext" (dict "root" . "override" .Values.doc_api.podSecurityContext) | nindent 8 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: doc-api
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.doc_api.image.repository }}:{{ .Values.doc_api.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 80
               name: http
           volumeMounts:
+            {{- include "incore.nginxVolumeMounts" . | nindent 12 }}
             - name: {{ include "incore.name" . }}-config
               mountPath: /usr/share/nginx/html/doc/api/config/config.json
               subPath: ga_key.json
@@ -44,6 +50,7 @@ spec:
           resources:
             {{- toYaml .Values.doc_api.resources | nindent 12 }}
       volumes:
+        {{- include "incore.nginxVolumes" . | nindent 8 }}
         - name: {{ include "incore.name" . }}-config
           configMap:
             name: {{ include "incore.name" . }}

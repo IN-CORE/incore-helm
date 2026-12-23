@@ -16,6 +16,9 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-svc-plotting
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" . "uid" 1000 "fsGroup" 1000 "override" .Values.svc_plotting.podSecurityContext) | nindent 8 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -23,6 +26,8 @@ spec:
       {{- if .Values.svc_plotting.persistence.enabled }}
       initContainers:
         - name: copy-plotting-db
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.svc_plotting.image.repository }}:{{ .Values.svc_plotting.image.tag }}"
           command: [ cp, -n, /src/plotting-service/cache.sqlite3, /src/plotting-service/copydb/cache.sqlite3 ]
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -32,6 +37,8 @@ spec:
       {{- end }}
       containers:
         - name: incore-plotting
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.svc_plotting.image.repository }}:{{ .Values.svc_plotting.image.tag }}"
           imagePullPolicy: {{ .Values.svc_plotting.image.pullPolicy | default .Values.image.pullPolicy }}
           env:
@@ -49,11 +56,9 @@ spec:
           ports:
             - containerPort: {{ .Values.svc_plotting.service.port }}
               name: svc-plotting
-          {{- if .Values.svc_plotting.persistence.enabled }}
           volumeMounts:
             - name: {{ include "incore.name" . }}-plotting
               mountPath: /src/plotting-service/data
-          {{- end }}
           livenessProbe:
             httpGet:
               path: /plotting/api/status
@@ -66,16 +71,18 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-      {{- if .Values.svc_plotting.persistence.enabled }}
       volumes:
         - name: {{ include "incore.name" . }}-plotting
+          {{- if .Values.svc_plotting.persistence.enabled }}
           persistentVolumeClaim:
             {{- if .Values.svc_plotting.persistence.existingClaim }}
             claimName: {{ .Values.svc_plotting.persistence.existingClaim }}
             {{- else }}
             claimName: {{ include "incore.name" . }}-plotting
             {{- end }}
-      {{- end }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
       {{- with .Values.svc_plotting.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

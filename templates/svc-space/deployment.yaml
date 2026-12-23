@@ -16,15 +16,29 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-svc-space
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" . "uid" 999 "override" .Values.svc_space.podSecurityContext) | nindent 8 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: incore-space-jetty
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.svc_space.image.repository }}:{{ .Values.svc_space.image.tag }}"
           imagePullPolicy: {{ .Values.svc_space.image.pullPolicy | default .Values.image.pullPolicy }}
+          args:
+            - java
+            - -Djava.io.tmpdir=/var/lib/jetty/tmp
+            - -jar
+            - /usr/local/jetty/start.jar
+            - "jetty.http.port={{ .Values.svc_space.service.port }}"
           env:
+            # /home/incore is not writable for the jetty user, the entrypoint creates this
+            - name: TMPDIR
+              value: /var/lib/jetty/tmp
             - name: JETTY_PORT
               value: {{ .Values.svc_space.service.port | quote }}
             - name: SERVICES_URL

@@ -18,18 +18,24 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-frontend
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.nginxPodSecurityContext" (dict "root" . "override" .Values.frontend.podSecurityContext) | nindent 8 }}
       {{- with .Values.frontend.image.pullSecrets | default .Values.image.pullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: frontend
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
           imagePullPolicy: {{ .Values.frontend.image.pullPolicy | default .Values.image.pullPolicy }}
           ports:
             - containerPort: 80
               name: http
           volumeMounts:
+            {{- include "incore.nginxVolumeMounts" . | nindent 12 }}
             - name: {{ include "incore.name" . }}-frontend-tags
               mountPath: /usr/share/nginx/html/tags
             - name: {{ include "incore.name" . }}-config
@@ -46,6 +52,7 @@ spec:
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
       volumes:
+        {{- include "incore.nginxVolumes" . | nindent 8 }}
         - name: {{ include "incore.name" . }}-frontend-tags
           persistentVolumeClaim:
             claimName: {{ include "incore.name" . }}-frontend-tags

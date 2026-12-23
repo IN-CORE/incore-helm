@@ -18,12 +18,17 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-approval
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" . "uid" 1000 "override" .Values.approval.podSecurityContext) | nindent 8 }}
       {{- with .Values.approval.image.pullSecrets | default .Values.image.pullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: approval
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.approval.image.repository }}:{{ .Values.approval.image.tag }}"
           imagePullPolicy: {{ .Values.approval.image.pullPolicy | default .Values.image.pullPolicy }}
           env:

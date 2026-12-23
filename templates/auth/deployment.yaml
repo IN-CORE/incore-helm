@@ -20,12 +20,17 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-auth
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" . "uid" 1000 "fsGroup" 1000 "override" .Values.auth.podSecurityContext) | nindent 8 }}
       {{- with .Values.auth.image.pullSecrets | default .Values.image.pullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       initContainers:
         - name: check-url
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "ncsa/checks:1.0.0"
           imagePullPolicy: {{ .Values.auth.image.pullPolicy | default .Values.image.pullPolicy }}
           env:
@@ -35,6 +40,8 @@ spec:
               {{- end }}
       containers:
         - name: auth
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.auth.image.repository }}:{{ .Values.auth.image.tag }}"
           imagePullPolicy: {{ .Values.auth.image.pullPolicy | default .Values.image.pullPolicy }}
           env:
