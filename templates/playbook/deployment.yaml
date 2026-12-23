@@ -25,15 +25,21 @@ spec:
         app.kubernetes.io/name: {{ $fullname }}-playbook-{{ $key }}
         app.kubernetes.io/instance: {{ $.Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.nginxPodSecurityContext" (dict "root" $ "override" .podSecurityContext) | nindent 8 }}
       {{- with $.Values.imagePullSecrets }}
       imagePullSecrets:
       {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: playbook-{{ $key }}
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ $.Values.image.project }}/{{ .image.repository }}:{{ .image.tag | default $.Chart.AppVersion }}"
           imagePullPolicy: {{ .pullPolicy | default $.Values.image.pullPolicy }}
           volumeMounts:
+            {{- include "incore.nginxVolumeMounts" $ | nindent 12 }}
             - name: configs
               mountPath: /usr/share/nginx/html/playbook/{{ $key }}/config
           ports:
@@ -50,6 +56,7 @@ spec:
           resources:
             {{- toYaml $.resources | nindent 12 }}
       volumes:
+          {{- include "incore.nginxVolumes" $ | nindent 10 }}
           - name: configs
             configMap:
               name: {{ $fullname }}-playbook-{{ $key }}

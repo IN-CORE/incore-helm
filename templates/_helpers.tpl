@@ -97,3 +97,45 @@ secret, set secrets.existingSecret to use one managed outside the chart
 {{- include "incore.fullname" . }}-services
 {{- end -}}
 {{- end }}
+
+{{/*
+Pod security context: the chart wide podSecurityContext, plus the user (and
+optionally fsGroup) for this image, plus the component's own podSecurityContext.
+Arguments: root, uid, fsGroup (optional), override (optional).
+*/}}
+{{- define "incore.podSecurityContext" -}}
+{{- $sc := deepCopy (.root.Values.podSecurityContext | default dict) -}}
+{{- $_ := set $sc "runAsUser" .uid -}}
+{{- $_ := set $sc "runAsGroup" .uid -}}
+{{- if .fsGroup -}}
+{{- $_ := set $sc "fsGroup" .fsGroup -}}
+{{- $_ := set $sc "fsGroupChangePolicy" "OnRootMismatch" -}}
+{{- end -}}
+{{- toYaml (mergeOverwrite $sc (deepCopy (.override | default dict))) -}}
+{{- end }}
+
+{{/*
+Pod security context for the nginx images. The sysctl (allowed by the
+"restricted" Pod Security Standard) lets a non-root nginx listen on port 80.
+*/}}
+{{- define "incore.nginxPodSecurityContext" -}}
+{{- $sysctls := list (dict "name" "net.ipv4.ip_unprivileged_port_start" "value" "0") -}}
+{{- $sc := include "incore.podSecurityContext" (dict "root" .root "uid" 101) | fromYaml -}}
+{{- $_ := set $sc "sysctls" $sysctls -}}
+{{- toYaml (mergeOverwrite $sc (deepCopy (.override | default dict))) -}}
+{{- end }}
+
+{{/* Directories a non-root nginx has to write to */}}
+{{- define "incore.nginxVolumeMounts" -}}
+- name: nginx-run
+  mountPath: /run
+- name: nginx-cache
+  mountPath: /var/cache/nginx
+{{- end }}
+
+{{- define "incore.nginxVolumes" -}}
+- name: nginx-run
+  emptyDir: {}
+- name: nginx-cache
+  emptyDir: {}
+{{- end }}

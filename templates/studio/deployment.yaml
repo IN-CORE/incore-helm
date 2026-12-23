@@ -18,15 +18,21 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-studio
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.nginxPodSecurityContext" (dict "root" . "override" .Values.studio.podSecurityContext) | nindent 8 }}
       {{- with .Values.studio.image.pullSecrets | default .Values.image.pullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: studio
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.studio.image.repository }}:{{ .Values.studio.image.tag }}"
           imagePullPolicy: {{ .Values.studio.image.pullPolicy | default .Values.image.pullPolicy }}
           volumeMounts:
+            {{- include "incore.nginxVolumeMounts" . | nindent 12 }}
             - name: studio-config
               mountPath: /usr/share/nginx/html/studio/config
           ports:
@@ -43,6 +49,7 @@ spec:
           resources:
             {{- toYaml .Values.studio.resources | nindent 12 }}
       volumes:
+        {{- include "incore.nginxVolumes" . | nindent 8 }}
         - name: studio-config
           configMap:
             name: {{ include "incore.fullname" . }}-studio

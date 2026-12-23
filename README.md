@@ -92,6 +92,40 @@ keycloak:
 
 > **Tip**: You can use the default [values.yaml](values.yaml) to find the names of all options
 
+## Security
+
+Everything the chart creates satisfies the `restricted` Pod Security Standard,
+except DataWolf. Containers run as these users:
+
+| Workload | User |
+|---|---|
+| frontend, studio, playbooks, documentation (nginx) | 101 |
+| data, dfr3, hazard, project, semantics, space (jetty) | 999 |
+| auth, approval, plotting, maestro, maestro user sync | 1000 |
+| keycloak, mongodb, postgresql | 1001 |
+
+The nginx pods set the `net.ipv4.ip_unprivileged_port_start` sysctl to listen on
+port 80 (Kubernetes 1.22 or newer).
+
+**DataWolf** is not compliant. Its image writes to folders owned by root, so the
+server still runs as root (without capabilities), and the DataWolf chart does not
+let us set a security context on its init container and test pod. A namespace
+that *enforces* `restricted` will reject these pods, and the chart does not
+control the security context of the jobs DataWolf starts.
+
+### Upgrading from 1.40.0 or earlier
+
+Files on existing volumes belong to root. Kubernetes changes the group of the
+files (`fsGroup`) for storage drivers that support it, but NFS and hostPath
+volumes usually do not. In that case change the owner before upgrading:
+
+| Volume | Command |
+|---|---|
+| data | `chown -R 999:999` |
+| plotting | `chown -R 1000:1000` |
+
+The data volume can be large, so the first start after the upgrade may be slow.
+
 ## Keycloak signup approval
 
 Keycloak runs the [signup-approval plugin](https://github.com/IN-CORE/keycloak-approval-plugin)

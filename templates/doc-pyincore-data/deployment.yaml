@@ -18,18 +18,24 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-doc-pyincore-data
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.nginxPodSecurityContext" (dict "root" . "override" .Values.doc_pyincore_data.podSecurityContext) | nindent 8 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: doc-pyincore-data
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.doc_pyincore_data.image.repository }}:{{ .Values.doc_pyincore_data.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 80
               name: http
           volumeMounts:
+            {{- include "incore.nginxVolumeMounts" . | nindent 12 }}
             - name: {{ include "incore.name" . }}-config
               mountPath: /usr/share/nginx/html/doc/pyincore_data/config/config.json
               subPath: ga_key.json
@@ -44,6 +50,7 @@ spec:
           resources:
             {{- toYaml .Values.doc_pyincore_data.resources | nindent 12 }}
       volumes:
+        {{- include "incore.nginxVolumes" . | nindent 8 }}
         - name: {{ include "incore.name" . }}-config
           configMap:
             name: {{ include "incore.name" . }}

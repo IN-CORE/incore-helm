@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.41.0 - 2026-12-23
+- Containers run as non-root with no privilege escalation, no capabilities and the RuntimeDefault seccomp profile (DataWolf excepted, see README). Upgrades may need a change of file ownership on existing volumes
+- The data and hazard services clean /tmp from a shell loop instead of cron
+
 ## 1.40.0 - 2026-12-16
 - IN-CORE release 6.4.0
 - pyIncore documentation v1.23.0

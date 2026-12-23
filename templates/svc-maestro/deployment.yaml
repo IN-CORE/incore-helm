@@ -25,12 +25,17 @@ spec:
         app.kubernetes.io/name: {{ $fullname }}-svc-maestro-{{ $key }}
         app.kubernetes.io/instance: {{ $.Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" $ "uid" 1000 "override" .podSecurityContext) | nindent 8 }}
       {{- with $.Values.imagePullSecrets }}
       imagePullSecrets:
       {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: svc-maestro-{{ $key }}
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ $.Values.image.project }}/{{ $.Values.svc_maestro.common.image.repository }}:{{ $.Values.svc_maestro.common.image.tag | default $.Chart.AppVersion }}"
           imagePullPolicy: {{ $.Values.svc_maestro.common.image.pullPolicy | default $.Values.image.pullPolicy }}
           env:

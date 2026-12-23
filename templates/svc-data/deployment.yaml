@@ -16,15 +16,28 @@ spec:
         app.kubernetes.io/name: {{ include "incore.name" . }}-svc-data
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "incore.podSecurityContext" (dict "root" . "uid" 999 "fsGroup" 999 "override" .Values.svc_data.podSecurityContext) | nindent 8 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: incore-data-jetty
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.project }}/{{ .Values.svc_data.image.repository }}:{{ .Values.svc_data.image.tag }}"
           imagePullPolicy: {{ .Values.svc_data.image.pullPolicy | default .Values.image.pullPolicy }}
+          # the image runs "cron" to clean /tmp, which needs root; use a shell loop
+          args:
+            - sh
+            - -c
+            - "(while sleep 3600; do bash /home/incore/clear_cache.sh; done) & exec java -Djava.io.tmpdir=$TMPDIR -jar /usr/local/jetty/start.jar jetty.http.port={{ .Values.svc_data.service.port }}"
           env:
+            # /home/incore is not writable for the jetty user, the entrypoint creates this
+            - name: TMPDIR
+              value: /var/lib/jetty/tmp
             - name: JETTY_PORT
               value: {{ .Values.svc_data.service.port | quote }}
             - name: DATA_MONGODB_URI

@@ -55,16 +55,21 @@ cors:
 
 podAnnotations: {}
 
-podSecurityContext: {}
-  # fsGroup: 2000
+# Hardening for every pod and container this chart creates, chosen to satisfy the
+# "restricted" Pod Security Standard. The chart also sets the user for each image
+# (nginx 101, jetty 999, python 1000). A component can override the pod settings
+# with its own podSecurityContext, for example svc_data.podSecurityContext.
+# The subcharts (keycloak, mongodb, postgresql, datawolf) have their own settings.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
 
 service:
   type: ClusterIP
@@ -503,6 +508,21 @@ playbooks:
 # DATAWOLF CONFIGURATION
 # ----------------------------------------------------------------------
 datawolf:
+  # The datawolf image only runs as root (it writes to root owned folders), so the
+  # server container is limited as far as possible but does not pass "restricted".
+  podSecurityContext:
+    # used by the init container, the server overrides this below
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
   image:
     repository: hub.ncsa.illinois.edu/incore/datawolf
     tag: 4.9.0
@@ -587,6 +607,13 @@ geoserver:
 # MONGODB
 # ----------------------------------------------------------------------
 mongodb:
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   architecture: standalone
   useStatefulSet: true
   image:
@@ -694,6 +721,17 @@ keycloak:
     - name: approval-plugin
       image: {{ .Values.approvalPlugin.image }}
       imagePullPolicy: {{ .Values.approvalPlugin.pullPolicy }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
       command:
         - sh
       args:
